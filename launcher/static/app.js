@@ -1,4 +1,5 @@
 const elements = {
+  serviceOpenjutsu: document.querySelector("#service-openjutsu-button"),
   useMirror: document.querySelector("#use-mirror"),
   mirrorStatus: document.querySelector("#mirror-status"),
   navLinks: [...document.querySelectorAll("[data-view-target]")],
@@ -98,6 +99,13 @@ function jupyterUrl(serverUrl) {
 }
 
 function updateServiceLinks(status) {
+  const appLink = elements.serviceOpenjutsu;
+  if (appLink) {
+    const pod = window.location.hostname.match(/^(.+)-\d+\.proxy\.runpod\.net$/);
+    const url = status.openjutsu_url || (status.openjutsu_ready && pod && 'https://' + pod[1] + '-3036.proxy.runpod.net');
+    appLink.hidden = !url;
+    if (url) appLink.href = url;
+  }
   elements.serviceComfy.href = comfyUrl(status.comfy_url);
   elements.serviceJupyter.href = jupyterUrl(status.jupyter_url);
 }
@@ -261,8 +269,13 @@ function renderWorkflows(isBusy = false) {
   elements.grid.querySelectorAll("[data-workflow-resource]").forEach((input) => {
     input.addEventListener("change", () => {
       const selection = workflowSelections.get(input.dataset.workflowResource);
-      if (input.checked) selection.add(input.dataset.resourceId);
-      else selection.delete(input.dataset.resourceId);
+      const resources = workflows.find((w) => w.id === input.dataset.workflowResource).resources;
+      const item = resources.find((r) => r.id === input.dataset.resourceId);
+      const bundle = item.option ? resources.filter((r) => r.option === item.option) : [item];
+      bundle.forEach((r) => {
+        if (input.checked) selection.add(r.id);
+        else selection.delete(r.id);
+      });
       renderWorkflows(isBusy);
     });
   });
